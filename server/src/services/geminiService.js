@@ -6,14 +6,24 @@ import { CULTURAL_MAPPER_PROMPT } from '../prompts/culturalMapper.js';
  */
 class GeminiService {
   constructor() {
-    const apiKey = process.env.GEMINI_API_KEY;
-    
-    if (!apiKey) {
-      throw new Error('GEMINI_API_KEY is not configured in environment variables');
+    this.genAI = null;
+    this.model = null;
+  }
+
+  /**
+   * Initialize the Gemini API client (lazy initialization)
+   */
+  initialize() {
+    if (!this.genAI) {
+      const apiKey = process.env.GEMINI_API_KEY;
+      
+      if (!apiKey) {
+        throw new Error('GEMINI_API_KEY is not configured in environment variables');
+      }
+      
+      this.genAI = new GoogleGenerativeAI(apiKey);
+      this.model = this.genAI.getGenerativeModel({ model: 'gemini-pro' });
     }
-    
-    this.genAI = new GoogleGenerativeAI(apiKey);
-    this.model = this.genAI.getGenerativeModel({ model: 'gemini-pro' });
   }
 
   /**
@@ -28,6 +38,9 @@ class GeminiService {
    */
   async translateMessage({ senderRegion, recipientRegion, relationship, tone, message }) {
     try {
+      // Initialize if not already done
+      this.initialize();
+
       // Construct the user prompt with specific details
       const userPrompt = `
 Sender's Cultural Region: ${senderRegion}
